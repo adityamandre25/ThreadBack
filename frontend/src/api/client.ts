@@ -162,6 +162,52 @@ export interface GitHubRepoDto {
   defaultBranch: string;
 }
 
+export interface RepositoryFactDto {
+  category: 'language' | 'database' | 'framework' | 'dependency' | 'architecture';
+  fact: string;
+  status: 'CONFIRMED' | 'ASSUMPTION' | 'EXPERIMENTAL_EXAMPLE';
+  sourceFiles: string[];
+  details: string;
+}
+
+export type FindingAssessmentDto =
+  | 'CONFIRMED_MISMATCH'
+  | 'POTENTIAL_DRIFT'
+  | 'COMPATIBLE'
+  | 'UNVERIFIED_ASSUMPTION';
+
+export type FindingSeverityDto = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'INFO';
+
+export interface ContextMismatchFindingDto {
+  id: string;
+  finding: string;
+  expectedArchitecture: string;
+  assessment: FindingAssessmentDto;
+  severity: FindingSeverityDto;
+  evidence: {
+    repositoryFiles: string[];
+    snippetOrDetails?: string;
+    projectDecisionOrMemory?: string;
+  };
+  impact: string;
+  recommendation: string;
+}
+
+export interface ProjectContextSummaryDto {
+  loaded: boolean;
+  projectId?: string | null;
+  projectName?: string | null;
+  missionCount: number;
+  decisionsCount: number;
+  sideQuestFindingsCount: number;
+  summaryText: string;
+  decisionsEvaluated: Array<{
+    id: string;
+    decision: string;
+    category: string;
+  }>;
+}
+
 export interface RepoAnalysisReportDto {
   repository: {
     name: string;
@@ -196,6 +242,9 @@ export interface RepoAnalysisReportDto {
     recommendedSideQuests: string[];
     driftRisks: string[];
   };
+  projectContext?: ProjectContextSummaryDto;
+  repositoryFacts?: RepositoryFactDto[];
+  contextFindings?: ContextMismatchFindingDto[];
   rateLimitStatus?: 'live' | 'rate_limited_cached';
   analyzedAt: string;
 }

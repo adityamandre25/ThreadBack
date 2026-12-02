@@ -9,6 +9,8 @@ import { driftDetectionService } from '../services/drift-detection.service';
 import { feedbackRepository } from '../db/repositories/feedback.repo';
 import { missionRepository } from '../db/repositories/mission.repo';
 import { decisionRepository } from '../db/repositories/decision.repo';
+import { projectContextService } from '../services/project-context.service';
+import { ProjectAnalysisContext } from '../types/repo-analysis.types';
 import { ApiError } from '../utils/api-error';
 
 export const githubController = {
@@ -67,6 +69,7 @@ export const githubController = {
     try {
       let repo = req.body.repo || req.query.repo;
       const projectId = req.body.projectId || req.query.projectId;
+      let projectContext: ProjectAnalysisContext | null = null;
 
       // If projectId is provided and repo is omitted, use the project's saved githubRepo
       if (projectId && typeof projectId === 'string') {
@@ -77,6 +80,7 @@ export const githubController = {
         if (!repo && project.githubRepo) {
           repo = project.githubRepo;
         }
+        projectContext = projectContextService.getProjectContext(projectId, req.user?.id);
       }
 
       if (!repo || typeof repo !== 'string' || !repo.trim()) {
@@ -97,7 +101,11 @@ export const githubController = {
         token = githubRepository.getDecryptedAccessToken(req.user.id);
       }
 
-      const report = await repoAnalysisService.analyzeRepository(validation.normalizedUrl || repo, token);
+      const report = await repoAnalysisService.analyzeRepository(
+        validation.normalizedUrl || repo,
+        token,
+        projectContext
+      );
       res.status(200).json({ report });
     } catch (err) {
       next(err);

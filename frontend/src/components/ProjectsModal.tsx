@@ -22,6 +22,10 @@ import {
   BookOpen,
   MessageSquare,
   Send,
+  AlertTriangle,
+  Database,
+  Code,
+  Check,
 } from 'lucide-react';
 import {
   apiClient,
@@ -920,6 +924,245 @@ export const ProjectsModal: React.FC<ProjectsModalProps> = ({
                       </div>
                     </div>
                   </div>
+
+                  {/* Project Context Status Banner */}
+                  {analysisReport.projectContext?.loaded ? (
+                    <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-2xl p-4 shadow-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                          <div>
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <span className="text-xs font-bold text-emerald-950">
+                                Project Context Evaluated: {analysisReport.projectContext.projectName}
+                              </span>
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                {analysisReport.projectContext.decisionsCount} Decisions Loaded
+                              </span>
+                            </div>
+                            <p className="text-xs text-emerald-900 leading-relaxed">
+                              {analysisReport.projectContext.summaryText}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {analysisReport.projectContext.decisionsEvaluated.length > 0 && (
+                        <div className="mt-2.5 pt-2 border-t border-emerald-200/60 flex flex-wrap gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mr-1 self-center">
+                            Evaluated Decisions:
+                          </span>
+                          {analysisReport.projectContext.decisionsEvaluated.map((d) => (
+                            <span
+                              key={d.id}
+                              className="px-2 py-0.5 rounded-md bg-white/90 border border-emerald-300/70 text-emerald-900 text-[11px] font-medium shadow-2xs"
+                              title={d.decision}
+                            >
+                              [{d.category.toUpperCase()}] {d.decision}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-xs flex items-start gap-2.5">
+                      <AlertCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                      <div>
+                        <span className="text-xs font-bold text-slate-800 block mb-0.5">
+                          Repository-Only Analysis (Project Context Unavailable)
+                        </span>
+                        <p className="text-xs text-slate-600">
+                          {analysisReport.projectContext?.summaryText ||
+                            'No project context was associated with this analysis. Evaluation was performed based strictly on repository files without comparing against saved requirements or decisions.'}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Task B: Project-Context Comparison Findings (Reality vs Intended Architecture) */}
+                  {analysisReport.contextFindings && analysisReport.contextFindings.length > 0 && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div className="flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 text-amber-500" />
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                            Architecture Alignment & Context Comparison
+                          </h4>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-mono text-[10px] font-bold">
+                          {analysisReport.contextFindings.length} Finding{analysisReport.contextFindings.length > 1 ? 's' : ''}
+                        </span>
+                      </div>
+
+                      <div className="space-y-3">
+                        {analysisReport.contextFindings.map((finding) => {
+                          const isConfirmedMismatch = finding.assessment === 'CONFIRMED_MISMATCH';
+                          const isPotentialDrift = finding.assessment === 'POTENTIAL_DRIFT';
+                          const isCompatible = finding.assessment === 'COMPATIBLE';
+
+                          const cardBg = isConfirmedMismatch
+                            ? 'bg-rose-50/40 border-rose-200/80'
+                            : isPotentialDrift
+                            ? 'bg-amber-50/40 border-amber-200/80'
+                            : isCompatible
+                            ? 'bg-emerald-50/40 border-emerald-200/80'
+                            : 'bg-slate-50 border-slate-200';
+
+                          const badgeBg = isConfirmedMismatch
+                            ? 'bg-rose-100 text-rose-800 border-rose-300'
+                            : isPotentialDrift
+                            ? 'bg-amber-100 text-amber-900 border-amber-300'
+                            : isCompatible
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : 'bg-slate-100 text-slate-700 border-slate-300';
+
+                          return (
+                            <div
+                              key={finding.id}
+                              className={`p-4 rounded-xl border text-xs space-y-2.5 transition-all ${cardBg}`}
+                            >
+                              <div className="flex flex-wrap items-start justify-between gap-2">
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase ${badgeBg}`}
+                                    >
+                                      {finding.assessment.replace('_', ' ')}
+                                    </span>
+                                    <span className="font-bold text-xs text-slate-900">
+                                      {finding.finding}
+                                    </span>
+                                  </div>
+                                  <div className="text-[11px] text-slate-600">
+                                    <span className="font-semibold text-slate-700">Expected Architecture: </span>
+                                    <span className="font-medium text-slate-900">{finding.expectedArchitecture}</span>
+                                  </div>
+                                </div>
+
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white border border-slate-200 text-slate-600">
+                                  Severity: {finding.severity}
+                                </span>
+                              </div>
+
+                              {/* Evidence Block */}
+                              <div className="bg-white/90 p-3 rounded-lg border border-slate-200/80 space-y-1.5 text-[11px]">
+                                <span className="font-bold uppercase tracking-wider text-slate-500 text-[10px] block">
+                                  Evidence & File Citations:
+                                </span>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {finding.evidence.repositoryFiles.map((file, fIdx) => (
+                                    <span
+                                      key={fIdx}
+                                      className="flex items-center gap-1 px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-800 font-mono text-[10px]"
+                                    >
+                                      <Code className="w-3 h-3 text-slate-400" />
+                                      <span>{file}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                                {finding.evidence.snippetOrDetails && (
+                                  <pre className="mt-1 p-2 bg-slate-900 text-slate-100 rounded-md font-mono text-[10px] overflow-x-auto whitespace-pre-wrap">
+                                    {finding.evidence.snippetOrDetails}
+                                  </pre>
+                                )}
+                                {finding.evidence.projectDecisionOrMemory && (
+                                  <div className="pt-1 text-slate-600">
+                                    <span className="font-semibold text-slate-700">Project Context Reference: </span>
+                                    <span className="italic">{finding.evidence.projectDecisionOrMemory}</span>
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Impact and Recommendation */}
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] pt-1">
+                                <div className="p-2.5 bg-white/70 rounded-lg border border-slate-200/60">
+                                  <span className="font-bold text-slate-700 block mb-0.5">Impact:</span>
+                                  <p className="text-slate-600 leading-relaxed">{finding.impact}</p>
+                                </div>
+                                <div className="p-2.5 bg-white/70 rounded-lg border border-slate-200/60">
+                                  <span className="font-bold text-slate-700 block mb-0.5">Recommendation:</span>
+                                  <p className="text-slate-600 leading-relaxed">{finding.recommendation}</p>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Task A: Repository Ground Truth Facts */}
+                  {analysisReport.repositoryFacts && analysisReport.repositoryFacts.length > 0 && (
+                    <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-3">
+                      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div className="flex items-center gap-2">
+                          <Database className="w-4 h-4 text-blue-600" />
+                          <div>
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                              Repository Ground Truth Facts
+                            </h4>
+                            <span className="text-[11px] text-slate-500">
+                              Directly evidenced by source code and repository structure, separated from assumptions.
+                            </span>
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 font-mono text-[10px] font-bold">
+                          {analysisReport.repositoryFacts.length} Verified Fact{analysisReport.repositoryFacts.length > 1 ? 's' : ''}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {analysisReport.repositoryFacts.map((fact, idx) => {
+                          const isConfirmed = fact.status === 'CONFIRMED';
+                          const isExample = fact.status === 'EXPERIMENTAL_EXAMPLE';
+
+                          const statusBadge = isConfirmed
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : isExample
+                            ? 'bg-purple-100 text-purple-800 border-purple-200'
+                            : 'bg-slate-100 text-slate-600 border-slate-200';
+
+                          const statusLabel = isConfirmed
+                            ? 'Confirmed Fact'
+                            : isExample
+                            ? 'Isolated Example / Script'
+                            : 'Assumption';
+
+                          return (
+                            <div
+                              key={idx}
+                              className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl text-xs space-y-1.5"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="font-bold text-slate-800 block">
+                                  {fact.fact}
+                                </span>
+                                <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase border shrink-0 ${statusBadge}`}>
+                                  {statusLabel}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-600 leading-relaxed">
+                                {fact.details}
+                              </p>
+                              {fact.sourceFiles.length > 0 && (
+                                <div className="pt-1 flex items-center gap-1 flex-wrap">
+                                  <span className="text-[10px] font-bold text-slate-400">Sources:</span>
+                                  {fact.sourceFiles.map((sf, sIdx) => (
+                                    <span
+                                      key={sIdx}
+                                      className="px-1.5 py-0.2 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[9px]"
+                                    >
+                                      {sf}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
                   {/* Architectural Overview */}
                   <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
